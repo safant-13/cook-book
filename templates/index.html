@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CookBook RAG - Recipe Finder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .search-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .ingredient-input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .ingredient-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .search-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .results-section {
+            margin-top: 30px;
+        }
+
+        .ai-response {
+            background: linear-gradient(135deg, #a8edea, #fed6e3);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+
+        .recipes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .recipe-card {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .recipe-header {
+            background: linear-gradient(135deg, #ff9a9e, #fecfef);
+            padding: 20px;
+            color: white;
+        }
+
+        .recipe-title {
+            font-size: 1.4em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .recipe-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .recipe-body {
+            padding: 25px;
+        }
+
+        .ingredients-list {
+            margin-bottom: 20px;
+        }
+
+        .ingredients-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .ingredients {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ingredient-tag {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+
+        .instructions {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .similarity-score {
+            background: #4caf50;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-top: 15px;
+            display: inline-block;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .example-ingredients {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .example-ingredients strong {
+            color: #333;
+        }
+
+        @media (max-width: 768px) {
+            .search-form {
+                flex-direction: column;
+            }
+            
+            .recipes-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .main-content {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍳 CookBook RAG</h1>
+            <p>Find delicious recipes based on your ingredients using AI</p>
+        </div>
+
+        <div class="main-content">
+            <div class="search-section">
+                <form class="search-form" id="searchForm">
+                    <input 
+                        type="text" 
+                        class="ingredient-input" 
+                        id="ingredientInput"
+                        placeholder="Enter your ingredients (e.g., chicken, rice, vegetables)"
+                        required
+                    >
+                    <button type="submit" class="search-btn" id="searchBtn">
+                        🔍 Find Recipes
+                    </button>
+                </form>
+                
+                <div class="example-ingredients">
+                    <strong>Try these examples:</strong> "chicken, rice, vegetables" | "eggs, cheese, pasta" | "salmon, lemon, herbs"
+                </div>
+            </div>
+
+            <div id="loading" class="loading" style="display: none;">
+                🤖 AI is finding the perfect recipes for you...
+            </div>
+
+            <div id="results" class="results-section" style="display: none;">
+                <div id="aiResponse" class="ai-response"></div>
+                <div id="recipesGrid" class="recipes-grid"></div>
+            </div>
+
+            <div id="error" class="error" style="display: none;"></div>
+        </div>
+    </div>
+
+    <script>
+        const searchForm = document.getElementById('searchForm');
+        const ingredientInput = document.getElementById('ingredientInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+        const aiResponse = document.getElementById('aiResponse');
+        const recipesGrid = document.getElementById('recipesGrid');
+
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const ingredients = ingredientInput.value.trim();
+            if (!ingredients) return;
+
+            // Show loading state
+            loading.style.display = 'block';
+            results.style.display = 'none';
+            error.style.display = 'none';
+            searchBtn.disabled = true;
+            searchBtn.textContent = 'Searching...';
+
+            try {
+                const response = await fetch('/api/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        ingredients: ingredients,
+                        max_recipes: 3
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Failed to search recipes');
+                }
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    throw new Error(data.message || 'No recipes found');
+                }
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                loading.style.display = 'none';
+                searchBtn.disabled = false;
+                searchBtn.textContent = '🔍 Find Recipes';
+            }
+        });
+
+        function displayResults(data) {
+            // Display AI response
+            aiResponse.innerHTML = `<strong>🤖 AI Assistant:</strong> ${data.message}`;
+            
+            // Display recipes
+            recipesGrid.innerHTML = '';
+            
+            data.recipes.forEach(recipe => {
+                const recipeCard = createRecipeCard(recipe);
+                recipesGrid.appendChild(recipeCard);
+            });
+
+            results.style.display = 'block';
+        }
+
+        function createRecipeCard(recipe) {
+            const card = document.createElement('div');
+            card.className = 'recipe-card';
+            
+            const ingredientsHtml = recipe.ingredients
+                .map(ingredient => `<span class="ingredient-tag">${ingredient}</span>`)
+                .join('');
+
+            const instructions = recipe.document.split('Instructions: ')[1]?.split('Cuisine:')[0]?.trim() || 'Instructions not available';
+
+            card.innerHTML = `
+                <div class="recipe-header">
+                    <div class="recipe-title">${recipe.name}</div>
+                    <div class="recipe-meta">
+                        <span>⏱️ ${recipe.cooking_time}</span>
+                        <span>📊 ${recipe.difficulty}</span>
+                        <span>🌍 ${recipe.cuisine}</span>
+                    </div>
+                </div>
+                <div class="recipe-body">
+                    <div class="ingredients-list">
+                        <div class="ingredients-title">🥘 Ingredients:</div>
+                        <div class="ingredients">${ingredientsHtml}</div>
+                    </div>
+                    <div class="instructions">
+                        <strong>📝 Instructions:</strong><br>
+                        ${instructions}
+                    </div>
+                    <div class="similarity-score">
+                        Match: ${(recipe.similarity_score * 100).toFixed(1)}%
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        function showError(message) {
+            error.innerHTML = `❌ ${message}`;
+            error.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
